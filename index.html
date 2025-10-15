@@ -5,42 +5,132 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kısıtlı Bilgi ile İhale Simülasyonu (Dinamik AGT)</title>
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f4f9; color: #333; margin: 20px; }
-        .container { max-width: 900px; margin: 0 auto; background-color: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1); }
-        h1 { color: #007bff; text-align: center; border-bottom: 2px solid #eee; padding-bottom: 10px; }
-        .game-info, .results { margin-top: 20px; padding: 15px; border-radius: 6px; }
+        /* TEMEL STİLLER */
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: #f4f4f9; 
+            color: #333; 
+            margin: 0; 
+            padding: 20px;
+        }
+        .container { 
+            max-width: 900px; 
+            margin: 0 auto; 
+            background-color: #fff; 
+            padding: 30px; 
+            border-radius: 8px; 
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1); 
+        }
+        h1 { 
+            color: #007bff; 
+            text-align: center; 
+            border-bottom: 2px solid #eee; 
+            padding-bottom: 10px; 
+            font-size: 1.8em; /* Mobil için küçült */
+        }
+        
+        /* BİLGİ VE SONUÇ STİLLERİ */
+        .game-info, .results { 
+            margin-top: 20px; 
+            padding: 15px; 
+            border-radius: 6px; 
+        }
         .game-info { background-color: #e9f7ff; border: 1px solid #cce5ff; }
         .results { background-color: #e6ffe6; border: 1px solid #c3e6c3; }
         .step { margin-bottom: 25px; padding: 15px; border-left: 4px solid #007bff; background-color: #f9f9f9; }
-        button { padding: 10px 15px; margin: 5px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; transition: background-color 0.3s; }
+        
+        /* BUTON VE INPUT STİLLERİ */
+        button { 
+            padding: 10px 15px; 
+            margin: 5px; 
+            border: none; 
+            border-radius: 5px; 
+            cursor: pointer; 
+            font-weight: bold; 
+            transition: background-color 0.3s; 
+            width: 100%; /* Mobil için butonları tam genişlik yap */
+            box-sizing: border-box;
+        }
         .btn-primary { background-color: #007bff; color: white; }
         .btn-primary:hover { background-color: #0056b3; }
         .btn-success { background-color: #28a745; color: white; }
         .btn-success:hover { background-color: #1e7e34; }
         .btn-restart { background-color: #ffcc00; color: #333; }
         .btn-restart:hover { background-color: #e6b800; }
-        input[type="number"] { padding: 10px; border: 1px solid #ccc; border-radius: 5px; width: 100px; margin-right: 10px; }
-        .flex-row { display: flex; gap: 20px; }
-        .column { flex: 1; }
-        .label-result { font-weight: bold; margin-top: 10px; }
-
-        /* Teklif ve Araştırma yan yana */
-        #strategic-phase { display: flex; gap: 30px; margin-top: 20px; }
-        #research-section, #bid-section { flex: 1; border: 1px solid #ccc; padding: 15px; border-radius: 5px; }
+        input[type="number"] { 
+            padding: 10px; 
+            border: 1px solid #ccc; 
+            border-radius: 5px; 
+            width: calc(100% - 22px); /* Tam genişlik - padding */
+            margin-right: 10px; 
+            box-sizing: border-box;
+            margin-bottom: 10px;
+        }
         
+        /* ESNEK DÜZEN STİLLERİ */
+        .flex-row { 
+            display: flex; 
+            gap: 20px; 
+            flex-wrap: wrap; /* Mobil için alt alta geçişi sağlar */
+        }
+        .column { 
+            flex: 1; 
+            min-width: 250px; /* Sütunların çok daralmasını engeller */
+        }
+
+        /* STRATEJİK AŞAMA (Mobil Uyumlu Flex) */
+        #strategic-phase { 
+            display: flex; 
+            gap: 30px; 
+            margin-top: 20px; 
+            flex-direction: row; /* Varsayılan PC düzeni */
+        }
+        #research-section, #bid-section { 
+            flex: 1; 
+            border: 1px solid #ccc; 
+            padding: 15px; 
+            border-radius: 5px; 
+            min-width: 45%;
+        }
+
+        /* GÖRSEL VE BAKIYE STİLLERİ */
         #winner-display { font-size: 20px; font-weight: bold; padding: 10px; margin-bottom: 15px; text-align: center; }
         .winner-player { color: #007bff; background-color: #e9f7ff; border: 2px solid #007bff; }
         .winner-ai { color: #28a745; background-color: #e6ffe6; border: 2px solid #28a745; }
         .winner-none { color: #6c757d; background-color: #f8f9fa; border: 2px solid #6c757d; }
-
-        .bank-status { font-size: 18px; padding: 10px; background-color: #333; color: white; border-radius: 5px; margin-bottom: 15px; text-align: center; }
-
-        /* Yeni: Nesne Görselleştirme */
+        .bank-status { font-size: 1.1em; padding: 10px; background-color: #333; color: white; border-radius: 5px; margin-bottom: 15px; text-align: center; }
         #auction-item { font-size: 60px; text-align: center; margin-bottom: 10px; transition: filter 0.5s; }
         .hidden-item { filter: blur(10px); }
         .rarity-common { color: gray; }
         .rarity-rare { color: gold; }
         .rarity-legendary { color: #ff00ff; }
+
+        /* MOBİL DÜZEN İÇİN MEDIA QUERY */
+        @media (max-width: 768px) {
+            body { padding: 10px; }
+            .container { padding: 15px; }
+            h1 { font-size: 1.5em; }
+            .bank-status { font-size: 0.9em; flex-direction: column; }
+            
+            /* Stratejik aşamayı alt alta yığma */
+            #strategic-phase {
+                flex-direction: column;
+                gap: 15px;
+            }
+            #research-section, #bid-section {
+                min-width: 100%;
+                padding: 10px;
+            }
+            
+            /* Sonuçları alt alta yığma */
+            .flex-row {
+                flex-direction: column;
+                gap: 15px;
+            }
+            .column {
+                min-width: 100%;
+            }
+        }
     </style>
 </head>
 <body>
@@ -135,7 +225,6 @@
     const EMOJIS = ['💎', '📦', '🖼️', '👑', '📜', '🗿', '🏺'];
 
     // Nadirlik Seviyeleri ve Temel Değer Aralıkları
-    // Not: base_low * min_scale = Min Gerçek Değer. base_high * max_scale = Max Gerçek Değer.
     const RARITY_LEVELS = {
         'YAYGIN': { min_scale: 0.8, max_scale: 1.2, base_low: 50, base_high: 150, color_class: 'rarity-common' },
         'NADİR': { min_scale: 1.5, max_scale: 2.0, base_low: 120, base_high: 280, color_class: 'rarity-rare' },
